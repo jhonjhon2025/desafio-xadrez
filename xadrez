@@ -1,0 +1,133 @@
+class Piece:
+    def __init__(self, color):
+        self.color = color
+
+    def is_valid_move(self, board, start, end):
+        raise NotImplementedError("Este método deve ser implementado pelas subclasses.")
+
+    def __str__(self):
+        return self.symbol
+
+
+class King(Piece):
+    symbol = 'K'
+
+    def is_valid_move(self, board, start, end):
+        dx = abs(end[0] - start[0])
+        dy = abs(end[1] - start[1])
+        return dx <= 1 and dy <= 1
+
+
+class Queen(Piece):
+    symbol = 'Q'
+
+    def is_valid_move(self, board, start, end):
+        dx = abs(end[0] - start[0])
+        dy = abs(end[1] - start[1])
+        return dx == dy or dx == 0 or dy == 0
+
+
+class Rook(Piece):
+    symbol = 'R'
+
+    def is_valid_move(self, board, start, end):
+        return start[0] == end[0] or start[1] == end[1]
+
+
+class Bishop(Piece):
+    symbol = 'B'
+
+    def is_valid_move(self, board, start, end):
+        return abs(start[0] - end[0]) == abs(start[1] - end[1])
+
+
+class Knight(Piece):
+    symbol = 'N'
+
+    def is_valid_move(self, board, start, end):
+        dx = abs(end[0] - start[0])
+        dy = abs(end[1] - start[1])
+        return (dx == 1 and dy == 2) or (dx == 2 and dy == 1)
+
+
+class Pawn(Piece):
+    symbol = 'P'
+
+    def is_valid_move(self, board, start, end):
+        direction = 1 if self.color == 'white' else -1
+        dx = end[0] - start[0]
+        dy = abs(end[1] - start[1])
+        if dy == 0 and dx == direction:
+            return board[end[0]][end[1]] is None
+        return False
+
+
+class Game:
+    def __init__(self):
+        self.board = [[None]*8 for _ in range(8)]
+        self.turn = 'white'
+        self.setup_board()
+
+    def setup_board(self):
+        for i in range(8):
+            self.board[1][i] = Pawn('black')
+            self.board[6][i] = Pawn('white')
+        pieces = [Rook, Knight, Bishop, Queen, King, Bishop, Knight, Rook]
+        for i, piece in enumerate(pieces):
+            self.board[0][i] = piece('black')
+            self.board[7][i] = piece('white')
+
+    def print_board(self):
+        for i, row in enumerate(self.board):
+            print(8 - i, end=' ')
+            for piece in row:
+                if piece is None:
+                    print('.', end=' ')
+                else:
+                    s = piece.symbol
+                    s = s.upper() if piece.color == 'white' else s.lower()
+                    print(s, end=' ')
+            print()
+        print('  a b c d e f g h')
+
+    def parse_position(self, pos):
+        col = ord(pos[0]) - ord('a')
+        row = 8 - int(pos[1])
+        return row, col
+
+    def move(self, start_str, end_str):
+        start = self.parse_position(start_str)
+        end = self.parse_position(end_str)
+        piece = self.board[start[0]][start[1]]
+
+        if not piece:
+            print("Nenhuma peça na posição inicial.")
+            return False
+        if piece.color != self.turn:
+            print("Não é sua vez.")
+            return False
+        if not piece.is_valid_move(self.board, start, end):
+            print("Movimento inválido.")
+            return False
+
+        self.board[end[0]][end[1]] = piece
+        self.board[start[0]][start[1]] = None
+        self.turn = 'black' if self.turn == 'white' else 'white'
+        return True
+
+    def run(self):
+        while True:
+            self.print_board()
+            print(f"Turno de {self.turn}")
+            move = input("Digite o movimento (ex: e2 e4): ").lower().strip()
+            if move == 'sair':
+                break
+            try:
+                start_str, end_str = move.split()
+                self.move(start_str, end_str)
+            except:
+                print("Formato inválido. Use o formato: e2 e4")
+
+
+if __name__ == "__main__":
+    Game().run()
